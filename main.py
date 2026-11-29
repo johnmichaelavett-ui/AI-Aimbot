@@ -120,7 +120,7 @@ def main():
                     targets['last_mid_y'] = last_mid_coord[1]
                     # Take distance between current person mid coordinate and last person mid coordinate
                     targets['dist'] = np.linalg.norm(
-                        targets.iloc[:, [0, 1]].values - targets.iloc[:, [4, 5]], axis=1)
+                        targets[['current_mid_x', 'current_mid_y']].values - targets[['last_mid_x', 'last_mid_y']].values, axis=1)
                     targets.sort_values(by="dist", ascending=False)
 
                 # Take the first person that shows up in the dataframe (Recall that we sort based on Euclidean distance)

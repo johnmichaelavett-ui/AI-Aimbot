@@ -9,22 +9,22 @@ maskWidth = 80
 maskHeight = 200
 
 # Autoaim mouse movement amplifier
-aaMovementAmp = .4
+aaMovementAmp = 0.3
 
 # Person Class Confidence
-confidence = 0.4
+confidence = 0.5
 
 # What key to press to quit and shutdown the autoaim
 aaQuitKey = "Q"
 
-# If you want to main slightly upwards towards the head
+# If you want to aim slightly upwards towards the head
 headshot_mode = True
 
 # Displays the Corrections per second in the terminal
 cpsDisplay = True
 
 # Set to True if you want to get the visuals
-visuals = False
+visuals = True
 
 # Smarter selection of people
 centerOfScreen = True
@@ -37,4 +37,4 @@ showToggleIndicator = True
 # 1 - CPU
 # 2 - AMD
 # 3 - NVIDIA
-onnxChoice = 1
+onnxChoice = 2
