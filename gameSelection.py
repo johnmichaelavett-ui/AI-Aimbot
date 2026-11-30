@@ -1,6 +1,6 @@
 import pygetwindow
 import time
-import bettercam
+import dxcam
 from typing import Union
 
 # Could be do with
@@ -8,7 +8,7 @@ from typing import Union
 # But we are writing it out for clarity for new devs
 from config import screenShotHeight, screenShotWidth
 
-def gameSelection() -> (bettercam.BetterCam, int, Union[int, None]):
+def gameSelection() -> (object, int, Union[int, None]):
     # Selecting the correct game window
     try:
         videoGameWindows = pygetwindow.getAllWindows()
@@ -70,10 +70,31 @@ def gameSelection() -> (bettercam.BetterCam, int, Union[int, None]):
 
     print(region)
 
-    camera = bettercam.create(region=region, output_color="BGRA", max_buffer_len=512)
+    # bettercam's DX11 capture hangs/fails on this machine (verified live).
+    # dxcam grabs real frames in ~10 ms. Sync-mode grab() returns None when
+    # the screen content hasn't changed, so cache the last good frame.
+    class CachedCam:
+        def __init__(self, region):
+            self.cam = dxcam.create(output_color="BGRA", region=region)
+            self.last = None
+        def get_latest_frame(self):
+            f = self.cam.grab()
+            if f is not None:
+                self.last = f
+            if self.last is None:
+                for _ in range(3):
+                    time.sleep(0.2)
+                    f = self.cam.grab()
+                    if f is not None:
+                        self.last = f
+                        break
+            return self.last
+        def stop(self):
+            pass
+
+    camera = CachedCam(region)
     if camera is None:
         print("Your Camera Failed! Ask @Wonder for help in our Discord in the #ai-aimbot channel ONLY: https://discord.gg/rootkitorg")
         return
-    camera.start(target_fps=120, video_mode=True)
 
     return camera, cWidth, cHeight

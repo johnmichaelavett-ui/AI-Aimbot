@@ -47,7 +47,10 @@ def main():
     while win32api.GetAsyncKeyState(ord(aaQuitKey)) == 0:
 
         # Getting Frame
-        npImg = np.array(camera.get_latest_frame())
+        frame = camera.get_latest_frame()
+        if frame is None:
+            continue
+        npImg = np.array(frame)
 
         from config import maskSide # "temporary" workaround for bad syntax
         if useMask:
