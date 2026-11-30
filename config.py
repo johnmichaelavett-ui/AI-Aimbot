@@ -14,6 +14,22 @@ aaMovementAmp = 0.3
 # Person Class Confidence
 confidence = 0.5
 
+# Only aim at these detection classes. This model is COCO-trained (80 classes),
+# so 0 = person. Anything else detected on screen is noise and is ignored.
+aimClasses = [0]
+
+# Ignore detections smaller than this many pixels — kills tiny false positives
+# (icons, shadows, blob-shaped noise). Real enemies at play distance are bigger.
+minBoxSize = 25
+
+# Only aim when the target is within this radius (pixels) of the crosshair.
+# Stops the mouse being pulled toward things way off to the side of the view.
+aimConeRadius = 120
+
+# Skip mouse corrections smaller than this — deadzone that stops jitter when
+# you're already lined up on target.
+aimDeadzone = 2
+
 # What key to press to quit and shutdown the autoaim
 aaQuitKey = "Q"
 

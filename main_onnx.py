@@ -13,7 +13,7 @@ import torch
 # Could be do with
 # from config import *
 # But we are writing it out for clarity for new devs
-from config import aaMovementAmp, useMask, maskHeight, maskWidth, aaQuitKey, confidence, headshot_mode, cpsDisplay, visuals, onnxChoice, centerOfScreen
+from config import aaMovementAmp, useMask, maskHeight, maskWidth, aaQuitKey, confidence, headshot_mode, cpsDisplay, visuals, onnxChoice, centerOfScreen, aimClasses, minBoxSize, aimConeRadius, aimDeadzone
 import gameSelection
 
 def main():
@@ -109,12 +109,20 @@ def main():
 
                 for *xyxy, conf, cls in reversed(det):
                     targets.append((xyxy2xywh(torch.tensor(xyxy).view(
-                        1, 4)) / gn).view(-1).tolist() + [float(conf)])  # normalized xywh
+                        1, 4)) / gn).view(-1).tolist() + [float(conf), int(cls)])  # normalized xywh + class
 
         targets = pd.DataFrame(
-            targets, columns=['current_mid_x', 'current_mid_y', 'width', "height", "confidence"])
+            targets, columns=['current_mid_x', 'current_mid_y', 'width', "height", "confidence", "class"])
 
         center_screen = [cWidth, cHeight]
+
+        # False-positive gates (verified live): only aim at target classes,
+        # ignore tiny boxes, and only aim at targets inside the crosshair cone.
+        if len(targets) > 0:
+            targets = targets[targets["class"].isin(aimClasses)]
+            targets = targets[targets["height"] >= minBoxSize]
+            targets["dist_from_center"] = np.sqrt((targets.current_mid_x - center_screen[0])**2 + (targets.current_mid_y - center_screen[1])**2)
+            targets = targets[targets["dist_from_center"] <= aimConeRadius]
 
         # If there are people in the center bounding box
         if len(targets) > 0:
@@ -146,10 +154,11 @@ def main():
 
             mouseMove = [xMid - cWidth, (yMid - headshot_offset) - cHeight]
 
-            # Moving the mouse
+            # Moving the mouse (deadzone stops jitter when already aligned)
             if win32api.GetKeyState(0x14):
-                win32api.mouse_event(win32con.MOUSEEVENTF_MOVE, int(
-                    mouseMove[0] * aaMovementAmp), int(mouseMove[1] * aaMovementAmp), 0, 0)
+                if max(abs(mouseMove[0]), abs(mouseMove[1])) >= aimDeadzone:
+                    win32api.mouse_event(win32con.MOUSEEVENTF_MOVE, int(
+                        mouseMove[0] * aaMovementAmp), int(mouseMove[1] * aaMovementAmp), 0, 0)
             last_mid_coord = [xMid, yMid]
 
         else:
@@ -168,8 +177,8 @@ def main():
 
                 idx = 0
                 # draw the bounding box and label on the frame
-                label = "{}: {:.2f}%".format(
-                    "Human", targets["confidence"][i] * 100)
+                label = "cls {} {:.2f}%".format(
+                    int(targets["class"][i]), targets["confidence"][i] * 100)
                 cv2.rectangle(npImg, (startX, startY), (endX, endY),
                               COLORS[idx], 2)
                 y = startY - 15 if startY - 15 > 15 else startY + 15
